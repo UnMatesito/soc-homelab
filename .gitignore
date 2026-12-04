@@ -1,0 +1,49 @@
+# Local Ansible inventory and credentials
+/ansible/inventory/*
+!/ansible/inventory/hosts.example.yml
+!/ansible/inventory/group_vars/
+/ansible/inventory/group_vars/*
+!/ansible/inventory/group_vars/*.example.yml
+*.vault
+*.vault.yml
+*.vault.yaml
+.vault_pass*
+*vault-password*
+
+# Private keys, certificates, and generated secrets
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.kdbx
+wg*.conf
+*.env
+.env*
+!.env.example
+
+# VM images and local state
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+*.iso
+*.qcow2
+*.vbox
+*.vbox-prev
+*.sav
+*.retry
+/logs/
+/.ansible/
+/.venv/
+/venv/
+__pycache__/
+*.pyc
+
+# Raw lab exports stay outside the public evidence tree
+/evidence/raw/
+/evidence/private/
+/evidence/**/*.raw.json
+/evidence/**/*.raw.log
