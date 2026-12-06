@@ -22,7 +22,7 @@ Do not generate the entire repository in a single unreviewed pass. Work incremen
 
 ## 3. Human learning checkpoints
 
-The owner creates VirtualBox VMs and installs OSs; establishes initial SSH and WinRM HTTPS; learns inventory, modules, variables, tasks and handlers; writes and executes a first playbook; configures WireGuard manually at least once; explores Wazuh, SSH/PAM, Fail2Ban, Windows auditing and GeoIP before automating; generates controlled test events; investigates alerts, assigns triage severity, decides mitigation/escalation and captures evidence.
+The owner creates VirtualBox VMs and installs OSs; establishes initial SSH and WinRM HTTP with NTLM message encryption on the isolated lab network; learns inventory, modules, variables, tasks and handlers; writes and executes a first playbook; configures WireGuard manually at least once; explores Wazuh, SSH/PAM, Fail2Ban, Windows auditing and GeoIP before automating; generates controlled test events; investigates alerts, assigns triage severity, decides mitigation/escalation and captures evidence.
 
 Agents may explain commands, review configurations, translate manual steps into roles, write templates and CI, help interpret logs, draft documentation from genuine results and suggest troubleshooting. Do not silently replace the owner's manual investigation with generated conclusions. Ask the owner to explain observed results where useful, but do not invent quizzes or unnecessary approval gates for ordinary code edits.
 
@@ -45,7 +45,7 @@ Do not execute simulations outside the lab. Password-failure tests use designate
 ## 6. Ansible engineering standards
 
 - Run commands from documented working directories; use example inventories in CI and actual private inventories only in authorized local runs.
-- Use inventory groups and OS-specific tasks/modules (Linux SSH, Windows WinRM HTTPS). Do not assume identical OS commands or paths.
+- Use inventory groups and OS-specific tasks/modules (Linux SSH, Windows WinRM HTTP with NTLM message encryption inside WireGuard). Do not assume identical OS commands or paths.
 - Prefer idempotent native modules; use command/shell only when justified, with correct change reporting and state guards. Guard Wazuh installation/enrollment against destructive repetition.
 - Use handlers for conditional reloads, validate effective configs and avoid unnecessary restarts. Keep authentication and firewall transitions staged.
 - Maintain explicit role ownership of each configuration. Avoid duplicate log collection, repeated firewall rules and competing templates.

@@ -12,7 +12,7 @@ Deliver one completed public GitHub repository (`soc-homelab`), not a product ro
 
 - Native Wazuh all-in-one deployment (Manager, Indexer and Dashboard) on a dedicated Ubuntu Server VM.
 - One Ubuntu Server endpoint and one Windows endpoint, each with a Wazuh agent.
-- VirtualBox networking, WireGuard administrative access, Linux SSH and Windows WinRM over HTTPS.
+- VirtualBox networking, WireGuard administrative access, Linux SSH and Windows WinRM over HTTP with NTLM message encryption inside the VPN.
 - Ansible configuration after manual VM creation and minimal management bootstrap.
 - Linux SSH/PAM hardening, Fail2Ban, IPv4/IPv6 SSH GeoIP filtering and logging.
 - Windows Firewall, Microsoft Defender, account separation and audit policies.
@@ -28,9 +28,9 @@ Deliver one completed public GitHub repository (`soc-homelab`), not a product ro
 | Physical host | CachyOS | shared | reserve ~4 | existing | VirtualBox, Ansible controller, Git, browser, WireGuard |
 | soc-wazuh | Ubuntu Server 24.04 LTS | 4 | 8 | 80 GB | Native Wazuh central services |
 | soc-linux | Ubuntu Server 24.04 LTS | 2 | 2 | 25 GB | Linux monitored endpoint |
-| soc-windows | Windows 11 | 2 | 4 | 64 GB minimum | Windows monitored endpoint |
+| soc-windows | Windows Server 2025 Core | 2 | 4 | 64 GB | Windows monitored endpoint |
 
-No Wazuh agent or central components are installed on the physical host. Windows edition, licensing, virtual TPM/Secure Boot support, disk capacity and exact compatible dependency versions must be checked before deployment. Use a legitimate supported Windows installation; do not bypass licensing or hardware requirements.
+No Wazuh agent or central components are installed on the physical host. Confirm the Windows Server 2025 edition and license, feature-dependent virtual TPM/Secure Boot support, disk capacity and exact compatible dependency versions before deployment. Use a legitimate supported installation; do not bypass licensing or hardware requirements. The planned 64 GB disk exceeds Microsoft's 32 GB minimum for Server Core; actual free space still needs verification. Manage Server Core locally through PowerShell or SConfig rather than assuming a desktop GUI. See [Microsoft's hardware requirements](https://learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements) and [Server Core installation options](https://learn.microsoft.com/en-us/windows-server/get-started/install-options-server-core-desktop-experience).
 
 The physical host has a Ryzen 5 5600G and 16 GB RAM. The proposed allocation requires approximately 18 GiB including host reserve, before GPU reservation and overhead. Operate endpoints alternately for most work. Validate concurrent monitoring only when sufficient real resources are available; otherwise record AC-20 as blocked until capacity is available. Do not silently lower Wazuh or Windows below supported requirements to force concurrency. A smaller experimental allocation may be evaluated only with explicit owner approval and documented limitations. Verify available storage and memory before starting VMs.
 
@@ -39,7 +39,7 @@ flowchart TD
     H["CachyOS: Ansible / browser / Git"] --> V["WireGuard management VPN"]
     V -->|SSH| S["soc-wazuh: Manager / Indexer / Dashboard"]
     V -->|SSH| L["soc-linux: Wazuh agent"]
-    V -->|WinRM HTTPS| W["soc-windows: Wazuh agent"]
+    V -->|WinRM HTTP + NTLM| W["soc-windows: Wazuh agent"]
     L -->|Agent events / enrollment| S
     W -->|Agent events / enrollment| S
 ```
@@ -60,20 +60,20 @@ Host-only network: 192.168.56.0/24; WireGuard: 10.10.10.0/24. Host is the manage
 | Source | Destination | Protocol/port | Purpose |
 |---|---|---|---|
 | Host VPN IP | Linux VMs VPN IPs | TCP 22 | SSH |
-| Host VPN IP | Windows VPN IP | TCP 5986 | WinRM HTTPS |
+| Host VPN IP | Windows VPN IP | TCP 5985 | WinRM HTTP with NTLM message encryption |
 | Host VPN IP | Wazuh VPN IP | TCP 443 | Dashboard HTTPS |
 | Endpoint underlay IPs | Wazuh underlay IP | TCP 1514 | Agent communication |
 | Endpoint underlay IPs | Wazuh underlay IP | TCP 1515 | Agent enrollment; restrict after enrollment where feasible |
 | VM underlay peers | Host underlay IP | UDP 51820 | WireGuard tunnel; permit return traffic |
 | Wazuh local components | Wazuh local components | TCP 55000, 9200 | API and indexer; no unnecessary remote access |
 
-Use a temporary narrowly scoped bootstrap management path over Host-only. Verify VPN handshake and SSH/WinRM through the tunnel before removing bootstrap access. Do not expose SSH, WinRM, dashboard or SIEM APIs to the public internet. Use trusted lab TLS certificates (or explicitly trusted lab CA), not disabled certificate verification as a final configuration. Protect agent enrollment secrets and restrict communication to expected endpoints. Confirm IPv4 and IPv6 firewall behavior independently.
+Use a temporary narrowly scoped bootstrap management path over Host-only. Verify VPN handshake and SSH/WinRM through the tunnel before removing bootstrap access. Final WinRM uses HTTP only inside WireGuard, with NTLM message encryption and firewall access limited to the authorized host VPN IP; never enable Basic authentication over HTTP or allow unencrypted WinRM messages. Do not expose SSH, WinRM, dashboard or SIEM APIs to the public internet. For services that use TLS, use trusted lab certificates (or an explicitly trusted lab CA), not disabled certificate verification as a final configuration. Protect agent enrollment secrets and restrict communication to expected endpoints. Confirm IPv4 and IPv6 firewall behavior independently.
 
 GeoIP tests require a separate controlled test path: management via VPN is exempt, while a narrowly scoped temporary SSH test path must actually traverse the GeoIP filter. Private NAT/Host-only/VPN addresses are not public geographic locations. Use isolated lab-only synthetic source addresses or test fixtures, with no routing of spoofed traffic to external networks. Ensure an integration test exercises the real firewall for IPv4 and IPv6; distinguish synthetic GeoIP classification from real geographic origin. Remove temporary test paths and restore final hardening after tests.
 
 ## 5. Technology and dependency policy
 
-Use Wazuh native supported all-in-one installation, VirtualBox, Ubuntu 24.04 LTS, Windows 11, Ansible, WireGuard, OpenSSH, WinRM HTTPS, PAM/libpam-pwquality, Fail2Ban, iptables/ip6tables, Windows Defender/Firewall/Event Log, Bash, PowerShell, YAML/Jinja2, Git/GitHub and GitHub Actions. MITRE ATT&CK is a classification reference; CIS Benchmarks/SCA are assessment references, not a claim of certification.
+Use Wazuh native supported all-in-one installation, VirtualBox, Ubuntu 24.04 LTS, Windows Server 2025 Core, Ansible, WireGuard, OpenSSH, WinRM HTTP with NTLM message encryption, PAM/libpam-pwquality, Fail2Ban, iptables/ip6tables, Windows Defender/Firewall/Event Log, Bash, PowerShell, YAML/Jinja2, Git/GitHub and GitHub Actions. MITRE ATT&CK is a classification reference; CIS Benchmarks/SCA are assessment references, not a claim of certification.
 
 Before installation, consult official documentation for the selected versions and record tested versions and installation sources in `docs/deployment.md` and dependency manifests. Pin compatible Wazuh and Ansible dependencies rather than inventing version numbers or relying on floating latest versions. Use only necessary Ansible collections (e.g., Windows management and any required POSIX modules) and Python dependencies including the selected WinRM client. Use official packages and verify installer authenticity when supported. Do not duplicate third-party installation code unnecessarily. Proposed license: MIT for original repository code only; preserve third-party licensing and attribution, and do not redistribute course materials or proprietary content without permission.
 
@@ -87,7 +87,7 @@ Before installation, consult official documentation for the selected versions an
 | FR-04 | Apply Linux SSH hardening and PAM password policy; verify effective configuration and access. |
 | FR-05 | Configure Fail2Ban for Linux SSH; demonstrate temporary blocking and subsequent recovery. |
 | FR-06 | Implement persistent SSH GeoIP IPv4/IPv6 filtering using a documented country range source (e.g., IPdeny), with explicit VPN exception, rate-limited logs and custom Wazuh detection. |
-| FR-07 | Configure Windows Firewall, Defender, account separation, password and audit policies, and secure WinRM. |
+| FR-07 | Configure Windows Firewall, Defender, account separation, password and audit policies, and WinRM HTTP with NTLM message encryption restricted to VPN management. |
 | FR-08 | Collect Linux authentication/firewall logs and Windows Security, System and Defender Operational channels. |
 | FR-09 | Enable FIM on dedicated test directories on both endpoints; validate creation, modification and deletion. |
 | FR-10 | Capture baseline and post-hardening SCA; explain deviations and applicable checks. |
@@ -106,7 +106,7 @@ GeoIP: use maintainable IPv4/IPv6 country sets and documented rule ordering; all
 
 ### 6.2 Windows controls
 
-Enable Windows Firewall and Defender, keep supported updates applied, separate standard and administrative accounts, configure local password and audit policies appropriate to the edition, and scope WinRM HTTPS to authorized management sources. Configure Windows Security log auditing for successful/failed logons and account/group management; collect Defender Operational and System channels as appropriate. Use safe test directories for FIM. Do not disable Defender or firewall to simplify automation. Use the harmless EICAR test file only in the isolated lab; do not run real malware.
+On Server Core, use PowerShell or SConfig for local administration. Enable Windows Firewall and Defender, keep supported updates applied, separate standard and administrative accounts, configure local password and audit policies appropriate to the edition, and scope WinRM HTTP on TCP 5985 to authorized management sources. Use NTLM for local accounts and require WinRM message encryption, including in Ansible (`ansible_winrm_transport: ntlm` and `ansible_winrm_message_encryption: always`); do not enable Basic authentication over HTTP or `AllowUnencrypted`. The final management path runs inside WireGuard. See [Ansible's WinRM encryption guidance](https://docs.ansible.com/projects/ansible/latest/os_guide/windows_winrm.html). Configure Windows Security log auditing for successful/failed logons and account/group management; collect Defender Operational and System channels as appropriate. Use safe test directories for FIM. Do not disable Defender or firewall to simplify automation. Use the harmless EICAR test file only in the isolated lab; do not run real malware.
 
 ### 6.3 Monitoring and detection
 
@@ -116,7 +116,7 @@ Custom GeoIP detection: firewall emits a stable rate-limited prefix; Wazuh colle
 
 ## 7. Ansible automation
 
-Manual prerequisites: create VMs, install operating systems, configure initial network/management access, create initial administrative credentials, establish SSH and WinRM HTTPS, and install controller dependencies. Document these steps. Subsequent configuration is automated; controller-side WireGuard bootstrap may remain manual and documented. The owner should manually explore each key service before converting the configuration into automation.
+Manual prerequisites: create VMs, install operating systems, configure initial network/management access, create initial administrative credentials, establish SSH and WinRM HTTP with NTLM message encryption over the isolated Host-only network, and install controller dependencies. Document these steps. Subsequent configuration is automated; controller-side WireGuard bootstrap may remain manual and documented. The owner should manually explore each key service before converting the configuration into automation.
 
 Roles:
 
@@ -256,7 +256,7 @@ All criteria start pending. For each, record pass/fail/blocked and evidence path
 | AC-03 | Windows agent enrolled and actual events verified. |
 | AC-04 | WireGuard management works and direct unauthorized management is denied; recovery access remains. |
 | AC-05 | Post-bootstrap configuration reproducible from clean state using Ansible and documented checkpoints. |
-| AC-06 | Effective Linux and Windows hardening verified; temporary test access removed. |
+| AC-06 | Effective Linux and Windows hardening verified, including WinRM NTLM message encryption and scoped VPN access; temporary test access removed. |
 | AC-07 | Fail2Ban ban, evidence and recovery verified. |
 | AC-08 | IPv4/IPv6 GeoIP allow/deny tests, persistence, VPN exception, logtest and real custom alerts verified. |
 | AC-09 | Actual Linux/Windows authentication events collected and attributable. |
