@@ -1,0 +1,12 @@
+all:
+  children:
+    windows:
+      hosts:
+        soc-windows:
+          ansible_host: 192.168.56.30
+          ansible_user: REPLACE_WITH_LOCAL_ADMIN
+          ansible_connection: winrm
+          ansible_port: 5985
+          ansible_winrm_scheme: http
+          ansible_winrm_transport: ntlm
+          ansible_winrm_message_encryption: always

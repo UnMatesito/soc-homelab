@@ -4,11 +4,7 @@
 
 ![Wazuh](https://img.shields.io/badge/SIEM%20%2F%20XDR-Wazuh-005571)
 ![Ansible](https://img.shields.io/badge/Automation-Ansible-EE0000)
-![Ubuntu](https://img.shields.io/badge/Endpoint-Ubuntu-E95420)
-![Windows](https://img.shields.io/badge/Endpoint-Windows-0078D4)
 ![WireGuard](https://img.shields.io/badge/VPN-WireGuard-88171A)
-
-> **Project status:** Planned — implementation and runtime validation pending. The architecture, controls and investigations below describe the approved scope, not completed results.
 
 ## Overview
 
@@ -16,7 +12,7 @@ SOC Homelab is a personal, reproducible Security Operations Center (SOC) laborat
 
 The lab combines a dedicated Wazuh SIEM/XDR deployment, Linux and Windows endpoints, Ansible automation and secure remote administration through WireGuard. Its primary deliverables are reproducible configurations, documented security investigations and genuine technical evidence.
 
-The project is inspired by Practical Assignment 6 of Security and Network Privacy (SyPeR) at Universidad Nacional de La Plata (UNLP), rebuilt as an independent personal lab. It is a portfolio project, not professional employment or a formal certification.
+The project is inspired by Practical Assignment 6 of Security and Network Privacy (SyPeR) at Universidad Nacional de La Plata (UNLP), rebuilt as an independent personal lab. It is a portfolio project.
 
 ## Architecture
 
@@ -26,31 +22,23 @@ flowchart TB
     subgraph LAB["VirtualBox laboratory"]
         S["soc-wazuh<br/>Ubuntu Server 24.04 LTS<br/>Manager · Indexer · Dashboard"]
         L["soc-linux<br/>Ubuntu Server 24.04 LTS<br/>Wazuh agent"]
-        W["soc-windows<br/>Windows 11<br/>Wazuh agent"]
+        W["soc-windows<br/>Windows Server 2025 Core<br/>Wazuh agent"]
         L -->|"Agent events / enrollment"| S
         W -->|"Agent events / enrollment"| S
     end
     H -->|"WireGuard · SSH / HTTPS"| S
     H -->|"WireGuard · SSH"| L
-    H -->|"WireGuard · WinRM HTTPS"| W
+    H -->|"WireGuard · WinRM HTTP + NTLM"| W
 ```
-
-| Virtual machine | Role | vCPU | RAM | Dynamic disk |
-| --- | --- | ---: | ---: | ---: |
-| `soc-wazuh` | Native Wazuh all-in-one | 4 | 8 GiB | 80 GB |
-| `soc-linux` | Linux endpoint | 2 | 2 GiB | 25 GB |
-| `soc-windows` | Windows endpoint | 2 | 4 GiB | 64 GB minimum |
-
-VirtualBox NAT provides outbound connectivity for updates; the Host-only network carries agent traffic and serves as the WireGuard underlay. Administrative access is restricted to the VPN after bootstrap. No Wazuh components or agents are installed on the physical host, and no lab services are exposed directly to the public internet.
 
 ## Technology stack
 
 | Area | Technologies |
 | --- | --- |
 | SIEM / XDR | Wazuh Manager, Indexer, Dashboard and agents |
-| Infrastructure | VirtualBox, Ubuntu Server 24.04 LTS, Windows 11 |
+| Infrastructure | VirtualBox, Ubuntu Server 24.04 LTS, Windows Server 2025 Core |
 | Automation | Ansible, YAML, Jinja2, Bash, PowerShell |
-| Secure administration | WireGuard, OpenSSH, WinRM over HTTPS |
+| Secure administration | WireGuard, OpenSSH, WinRM HTTP with NTLM message encryption |
 | Linux protection | PAM, Fail2Ban, iptables/ip6tables, IPv4/IPv6 GeoIP filtering |
 | Windows protection | Microsoft Defender, Windows Firewall, local security and audit policies |
 | Monitoring | Authentication logs, Windows Event Log, FIM, SCA, vulnerability detection |
@@ -61,15 +49,15 @@ VirtualBox NAT provides outbound connectivity for updates; the Host-only network
 
 The following investigations are planned. Each report will document observed events, affected assets, detection details, analyst severity, evidence, mitigation and the decision to close, monitor or simulate escalation to a CSIRT.
 
-| ID | Investigation | Focus | Status |
-| --- | --- | --- | --- |
-| INV-001 | Linux Authentication Monitoring | Successful and failed SSH authentication | Pending |
-| INV-002 | SSH Brute Force & Mitigation | Event correlation, Fail2Ban ban and recovery | Pending |
-| INV-003 | GeoIP Unauthorized Access | IPv4/IPv6 firewall filtering and custom Wazuh alerts | Pending |
-| INV-004 | File Integrity Monitoring | File creation, modification and deletion on both endpoints | Pending |
-| INV-005 | Windows Authentication Monitoring | Windows Security events 4624 and 4625 | Pending |
-| INV-006 | Windows Defender Detection | Harmless EICAR test and detection investigation | Pending |
-| INV-007 | Account Management Monitoring | Local account creation and group membership events | Pending |
+| ID | Investigation | Focus |
+| --- | --- | --- |
+| INV-001 | Linux Authentication Monitoring | Successful and failed SSH authentication |
+| INV-002 | SSH Brute Force & Mitigation | Event correlation, Fail2Ban ban and recovery |
+| INV-003 | GeoIP Unauthorized Access | IPv4/IPv6 firewall filtering and custom Wazuh alerts |
+| INV-004 | File Integrity Monitoring | File creation, modification and deletion on both endpoints |
+| INV-005 | Windows Authentication Monitoring | Windows Security events 4624 and 4625 |
+| INV-006 | Windows Defender Detection | Harmless EICAR test and detection investigation |
+| INV-007 | Account Management Monitoring | Local account creation and group membership events |
 
 ### Security assessments
 
@@ -108,7 +96,7 @@ The development approach combines hands-on experimentation with specification-dr
 
 Deployment automation is not yet available. The following describes the intended entry point after implementation, not currently executable instructions.
 
-Prerequisites include three manually created VMs, supported operating systems, initial SSH and WinRM HTTPS access, controller dependencies and a private inventory. Tested versions and exact setup instructions will be recorded in `docs/deployment.md`.
+Prerequisites include three manually created VMs, supported operating systems, initial SSH and WinRM HTTP access with NTLM message encryption on the isolated Host-only network, controller dependencies and a private inventory. Final WinRM management runs inside WireGuard with access limited to the host VPN IP. Initial controller setup and observed bootstrap results are recorded in [deployment notes](docs/deployment.md); the remaining deployment steps are pending.
 
 From `ansible/`, after completing the documented prerequisites and required checkpoints:
 
@@ -152,6 +140,8 @@ Evidence will be published alongside the relevant requirements and investigation
 
 No sample alerts, generated screenshots or expected command outputs will be presented as observed evidence. Investigation links and screenshots will be added here once validated.
 
+Initial access observations are recorded for the [Linux VMs](evidence/infrastructure/linux-bootstrap.md) and [Windows WinRM](evidence/infrastructure/winrm-bootstrap.md). Final VPN access remains pending.
+
 ## Skills targeted
 
 - SIEM/XDR deployment and centralized endpoint monitoring
@@ -164,8 +154,6 @@ No sample alerts, generated screenshots or expected command outputs will be pres
 These are learning objectives until supported by completed investigations and validation evidence.
 
 ## Limitations and responsible use
-
-The physical host has 16 GB RAM. Running all three VMs with the proposed allocations requires more memory than is available once host overhead is included. Endpoints may therefore be operated alternately; simultaneous monitoring remains an explicit acceptance criterion and must be reported as blocked if it cannot be safely verified.
 
 All simulations are restricted to authorized, isolated lab assets. GeoIP tests use controlled synthetic sources rather than claiming real foreign-origin traffic. EICAR is used as a harmless antivirus test artifact; no real malware or external targets are involved. Credentials, private keys, sensitive inventory and third-party data must not be committed.
 

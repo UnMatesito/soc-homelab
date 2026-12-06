@@ -47,3 +47,4 @@ __pycache__/
 /evidence/private/
 /evidence/**/*.raw.json
 /evidence/**/*.raw.log
+pass.txt
