@@ -26,6 +26,16 @@ lo               UNKNOWN        127.0.0.1/8 ::1/128
 enp0s3           UP             10.0.2.15/24
 ```
 
-No owner-provided output yet verifies the planned Host-only address `192.168.56.20/24` or direct SSH to it. Both VMs showing `10.0.2.15` is consistent with their separate NAT networks.
+The owner later confirmed successful direct SSH from the host to `192.168.56.20`. No updated interface output or Ansible play recap has been captured. Both VMs showing `10.0.2.15` is consistent with their separate NAT networks.
 
-**Requirement status:** Initial Linux access is partially validated. FR-03, AC-04 and AC-05 remain pending until Host-only, WireGuard and reproducibility checks are complete.
+### First read-only Ansible run
+
+The owner ran [the bootstrap verification playbook](../../ansible/playbooks/verify-linux-bootstrap.yml) against `soc-linux` over Host-only SSH. The first attempt reached the SSH service but failed authentication. The retry with `--ask-pass` gathered facts, verified module execution, and reported `soc-linux reports Ubuntu 24.04.`
+
+```text
+soc-linux : ok=3 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0
+```
+
+The retry discovered `/usr/bin/python3.12` and emitted a Python interpreter discovery warning. The controller also emitted a DSA deprecation warning. Both appeared on the successful run.
+
+**Requirement status:** The owner confirmed initial Host-only SSH access to both Linux VMs and successful read-only Ansible execution on `soc-linux`. This supports AC-05. Clean-state reproducibility and WireGuard management remain pending (AC-05, FR-03 and AC-04).

@@ -1,5 +1,13 @@
 all:
   children:
+    linux:
+      hosts:
+        soc-linux:
+          ansible_host: 192.168.56.20
+          ansible_user: REPLACE_WITH_LINUX_USER
+        soc-wazuh:
+          ansible_host: 192.168.56.10
+          ansible_user: REPLACE_WITH_LINUX_USER
     windows:
       hosts:
         soc-windows:

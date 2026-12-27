@@ -4,7 +4,7 @@
 
 The owner reported installing the three VirtualBox VMs. The Linux VMs responded over SSH using temporary loopback-only NAT forwards. `soc-wazuh` also gained a Host-only address at `192.168.56.10/24`, and the owner reported a successful direct SSH connection to that address. See [Linux bootstrap evidence](../evidence/infrastructure/linux-bootstrap.md).
 
-The Windows Server target is documented as Server 2025 Core in the specification, but its installed edition and license have not yet been captured as evidence. Windows Host-only address `192.168.56.30/24` and WinRM bootstrap are documented below. Host-only access to `soc-linux` at the planned `192.168.56.20/24` has not yet been verified.
+The Windows Server target is documented as Server 2025 Core in the specification, but its installed edition and license have not yet been captured as evidence. Windows Host-only address `192.168.56.30/24` and WinRM bootstrap are documented below. The owner confirmed direct SSH to `soc-linux` at `192.168.56.20`.
 
 ## Controller dependencies
 
@@ -17,6 +17,31 @@ python3 -m venv .venv
 ```
 
 The controller currently has Python 3.14.10, ansible-core 2.22.1, pywinrm 0.5.0 and ansible.windows 3.9.2. The versions were verified locally on the controller. The virtual environment is ignored by Git.
+
+## Endpoint check shortcuts
+
+The repository [Makefile](../Makefile) gives the bootstrap checks short, repeatable commands. Install GNU Make on the CachyOS controller if you want to use the shortcuts. The direct Ansible commands below work without Make.
+
+From the repository root, run `make check-linux-endpoint`, `make check-windows-endpoint`, or `make check-wazuh-server` with the corresponding VM online and configured in the private inventory. Each prompts for the connection password. For Linux SSH with a key already available, append `LINUX_SSH_ARGS=` to either Linux target. The Wazuh server shortcut verifies bootstrap access over SSH.
+
+## First Linux playbook
+
+Merge the `linux` group from `ansible/inventory/hosts.example.yml` into the existing private `ansible/inventory/hosts.yml`. Set `ansible_user` to the account that successfully connected over SSH. Keep the existing Windows entry and use the same SSH authentication as in the manual test.
+
+Run from the repository root with `soc-linux` online:
+
+```sh
+.venv/bin/ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/verify-linux-bootstrap.yml --limit soc-linux
+```
+
+If manual SSH prompts for the Linux account password, append `--ask-pass` and enter the password at the prompt. If manual SSH uses a key, use the same SSH agent or supply the same key path with `--private-key`. Keep credentials out of the inventory and command arguments.
+
+The play gathers facts from `soc-linux`, checks that Ansible can execute a Python module over SSH, and prints the hostname and OS version. It requires no privilege escalation and makes no configuration changes. Compare the reported identity with the VM console. Expect the play recap for `soc-linux` to show `changed=0`, `unreachable=0` and `failed=0`. Save the actual sanitized output for the Ansible learning checkpoint and AC-05.
+
+### Warnings from the Linux run
+
+- **Python interpreter discovery.** Ansible selected `/usr/bin/python3.12` on `soc-linux` to run modules. Installing another interpreter could change which path Ansible selects. Discovery worked in the recorded run. If a stable interpreter path is needed, verify it on the VM and set `ansible_python_interpreter` for that host in the private inventory. See [Ansible interpreter discovery](https://docs.ansible.com/ansible-core/2.22/reference_appendices/interpreter_discovery.html).
+- **DSA deprecation.** The controller's Python dependencies emitted a warning about deprecated DSA support during Ansible startup. The warning text alone does not identify the key used for the SSH connection. The play completed successfully with both warnings present. See the [recorded Linux run](../evidence/infrastructure/linux-bootstrap.md#first-read-only-ansible-run).
 
 ## Windows WinRM bootstrap
 

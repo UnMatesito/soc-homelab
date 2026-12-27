@@ -1,0 +1,16 @@
+---
+- name: Verify Linux host bootstrap
+  hosts: linux
+  gather_facts: true
+  become: false
+
+  tasks:
+    - name: Verify Ansible can run a module on the host
+      ansible.builtin.ping:
+
+    - name: Report the hostname and operating system
+      ansible.builtin.debug:
+        msg: >-
+          {{ ansible_facts['hostname'] }} reports
+          {{ ansible_facts['distribution'] }}
+          {{ ansible_facts['distribution_version'] }}.
