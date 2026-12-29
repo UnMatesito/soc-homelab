@@ -25,7 +25,7 @@ Deliver one completed public GitHub repository (`soc-homelab`), not a product ro
 
 | Node | OS | vCPU | RAM (GiB) | Dynamic disk | Purpose |
 |---|---|---:|---:|---:|---|
-| Physical host | CachyOS | shared | reserve ~4 | existing | VirtualBox, Ansible controller, Git, browser, WireGuard |
+| Host PC (Linux) | Linux | shared | reserve ~4 | existing | VirtualBox, Ansible controller, Git, browser, WireGuard |
 | soc-wazuh | Ubuntu Server 24.04 LTS | 4 | 8 | 80 GB | Native Wazuh central services |
 | soc-linux | Ubuntu Server 24.04 LTS | 2 | 2 | 25 GB | Linux monitored endpoint |
 | soc-windows | Windows Server 2025 Core | 2 | 4 | 64 GB | Windows monitored endpoint |
@@ -36,7 +36,7 @@ The physical host has a Ryzen 5 5600G and 16 GB RAM. The proposed allocation req
 
 ```mermaid
 flowchart TD
-    H["CachyOS: Ansible / browser / Git"] --> V["WireGuard management VPN"]
+    H["Host PC (Linux): Ansible / browser / Git"] --> V["WireGuard management VPN"]
     V -->|SSH| S["soc-wazuh: Manager / Indexer / Dashboard"]
     V -->|SSH| L["soc-linux: Wazuh agent"]
     V -->|WinRM HTTP + NTLM| W["soc-windows: Wazuh agent"]

@@ -18,7 +18,7 @@ The project is inspired by Practical Assignment 6 of Security and Network Privac
 
 ```mermaid
 flowchart TB
-    H["CachyOS · Ansible controller / SOC workstation"]
+    H["Host PC (Linux) · Ansible controller / SOC workstation"]
     subgraph LAB["VirtualBox laboratory"]
         S["soc-wazuh<br/>Ubuntu Server 24.04 LTS<br/>Manager · Indexer · Dashboard"]
         L["soc-linux<br/>Ubuntu Server 24.04 LTS<br/>Wazuh agent"]

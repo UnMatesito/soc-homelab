@@ -28,7 +28,7 @@ Agents may explain commands, review configurations, translate manual steps into 
 
 ## 4. Scope and simplicity
 
-- Native all-in-one Wazuh in a dedicated Ubuntu VM; one Ubuntu and one Windows monitored endpoint; no Wazuh agent on CachyOS.
+- Native all-in-one Wazuh in a dedicated Ubuntu VM; one Ubuntu and one Windows monitored endpoint; no Wazuh agent on the Host PC (Linux).
 - Ansible after manual bootstrap; WireGuard management; native Wazuh rules plus GeoIP-specific custom detection; manual triage/mitigation/reports; English documentation; lightweight CI.
 - Respect the scope exclusions in SPEC.md. No Docker, Terraform, Kubernetes, SOAR, Active Response, Active Directory, extra monitoring stack, web application, real malware or external targets.
 - Do not add roadmap/changelog, parallel specifications, speculative abstractions, empty folders or extra dependencies without a concrete requirement.
