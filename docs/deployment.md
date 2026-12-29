@@ -20,7 +20,7 @@ The controller currently has Python 3.14.10, ansible-core 2.22.1, pywinrm 0.5.0 
 
 ## Endpoint check shortcuts
 
-The repository [Makefile](../Makefile) gives the bootstrap checks short, repeatable commands. Install GNU Make on the CachyOS controller if you want to use the shortcuts. The direct Ansible commands below work without Make.
+The repository [Makefile](../Makefile) gives the bootstrap checks short, repeatable commands. Install GNU Make on the Host PC (Linux) if you want to use the shortcuts. The direct Ansible commands below work without Make.
 
 From the repository root, run `make check-linux-endpoint`, `make check-windows-endpoint`, or `make check-wazuh-server` with the corresponding VM online and configured in the private inventory. Each prompts for the connection password. For Linux SSH with a key already available, append `LINUX_SSH_ARGS=` to either Linux target. The Wazuh server shortcut verifies bootstrap access over SSH.
 
@@ -54,3 +54,24 @@ Copy `ansible/inventory/hosts.example.yml` to the ignored `ansible/inventory/hos
 ```
 
 The owner ran this command and received `ping: pong` with `changed: false`; see [bootstrap evidence](../evidence/infrastructure/winrm-bootstrap.md). This validates authenticated WinRM access over the Host-only network. It does not validate the final WireGuard path, final firewall restrictions, endpoint hardening or reproducible deployment. FR-07, AC-04, AC-05 and AC-06 remain pending overall.
+
+## First manual WireGuard tunnel
+
+Start with the Host PC (Linux) and `soc-linux` (FR-03 and AC-04). The controller's `vboxnet0` has `192.168.56.1/24`, and the preflight found no existing route for `10.10.10.0/24`. The guest's reported routes showed the Host-only subnet on `enp0s8` and no tunnel subnet overlap in the output provided.
+
+Install the tools using the distribution package manager. On an Arch-based Host PC (Linux), run `sudo pacman -S wireguard-tools`. On Ubuntu, run `sudo apt update` followed by `sudo apt install wireguard`. Verify both installations with `wg --version`. See the [WireGuard installation guide](https://www.wireguard.com/install/).
+
+The owner confirmed `wireguard-tools v1.0.20260223` on the Host PC (Linux) and `v1.0.20210914` on `soc-linux`. The controller's UFW output showed an active firewall with a default deny policy for incoming traffic and no allow rule for UDP 51820. The proposed inbound exception is limited to `vboxnet0`, source `192.168.56.20`, destination `192.168.56.1`, and UDP port `51820`.
+
+| Machine | Tunnel address | Peer allowed IP | Peer endpoint |
+|---|---|---|---|
+| Host PC (Linux) | `10.10.10.1/32` | `10.10.10.20/32` | Learned from the guest's handshake |
+| soc-linux | `10.10.10.20/32` | `10.10.10.1/32` | `192.168.56.1:51820` |
+
+Generate a separate key pair locally on each machine. Exchange only public keys and keep private keys and full configurations outside the repository. Each peer's `AllowedIPs` contains the other machine's tunnel address. This gives the first test a host route in each direction.
+
+Keep the VirtualBox console and existing Host-only SSH session open. Before bringing up the interfaces, verify that the controller's UDP listener will be reachable only from the authorized lab guest on the Host-only interface. Review any required firewall changes and get owner approval before applying them. Start the controller interface before the guest, then initiate traffic from the guest to `10.10.10.1` so the controller learns its endpoint.
+
+Verify a recent handshake, SSH from the Host PC (Linux) to `10.10.10.20`, and continued access through the Host-only bootstrap path. Use `wg show <interface> latest-handshakes` for handshake evidence. Keep approved rollback steps ready to bring down both interfaces and revert any temporary firewall rules. Record actual results before automating the guest configuration. See the [WireGuard quick start](https://www.wireguard.com/quickstart/).
+
+After confirming SSH over WireGuard and checking the Host-only recovery path, set `ansible_host` for `soc-linux` to `10.10.10.20` in the private inventory. Run `make check-linux-endpoint` to verify Ansible access over the tunnel. The owner recorded a successful run with zero changes. See the [WireGuard bootstrap evidence](../evidence/infrastructure/wireguard.md).
