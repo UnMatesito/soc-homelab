@@ -12,7 +12,7 @@ Deliver one completed public GitHub repository (`soc-homelab`), not a product ro
 
 - Native Wazuh all-in-one deployment (Manager, Indexer and Dashboard) on a dedicated Ubuntu Server VM.
 - One Ubuntu Server endpoint and one Windows endpoint, each with a Wazuh agent.
-- VirtualBox networking, WireGuard administrative access, Linux SSH and Windows WinRM over HTTP with NTLM message encryption inside the VPN.
+- VirtualBox networking and WireGuard administrative access. Use SSH for Linux, WinRM over HTTP with NTLM message encryption for Windows Ansible tasks, and OpenSSH with a PowerShell shell for interactive Windows administration.
 - Ansible configuration after manual VM creation and minimal management bootstrap.
 - Linux SSH/PAM hardening, Fail2Ban, IPv4/IPv6 SSH GeoIP filtering and logging.
 - Windows Firewall, Microsoft Defender, account separation and audit policies.
@@ -39,7 +39,7 @@ flowchart TD
     H["Host PC (Linux): Ansible / browser / Git"] --> V["WireGuard management VPN"]
     V -->|SSH| S["soc-wazuh: Manager / Indexer / Dashboard"]
     V -->|SSH| L["soc-linux: Wazuh agent"]
-    V -->|WinRM HTTP + NTLM| W["soc-windows: Wazuh agent"]
+    V -->|"WinRM HTTP + NTLM / interactive SSH"| W["soc-windows: Wazuh agent"]
     L -->|Agent events / enrollment| S
     W -->|Agent events / enrollment| S
 ```
@@ -61,6 +61,7 @@ Host-only network: 192.168.56.0/24; WireGuard: 10.10.10.0/24. Host is the manage
 |---|---|---|---|
 | Host VPN IP | Linux VMs VPN IPs | TCP 22 | SSH |
 | Host VPN IP | Windows VPN IP | TCP 5985 | WinRM HTTP with NTLM message encryption |
+| Host VPN IP | Windows VPN IP | TCP 22 | Interactive PowerShell over OpenSSH |
 | Host VPN IP | Wazuh VPN IP | TCP 443 | Dashboard HTTPS |
 | Endpoint underlay IPs | Wazuh underlay IP | TCP 1514 | Agent communication |
 | Endpoint underlay IPs | Wazuh underlay IP | TCP 1515 | Agent enrollment; restrict after enrollment where feasible |
@@ -87,7 +88,7 @@ Before installation, consult official documentation for the selected versions an
 | FR-04 | Apply Linux SSH hardening and PAM password policy; verify effective configuration and access. |
 | FR-05 | Configure Fail2Ban for Linux SSH; demonstrate temporary blocking and subsequent recovery. |
 | FR-06 | Implement persistent SSH GeoIP IPv4/IPv6 filtering using a documented country range source (e.g., IPdeny), with explicit VPN exception, rate-limited logs and custom Wazuh detection. |
-| FR-07 | Configure Windows Firewall, Defender, account separation, password and audit policies, and WinRM HTTP with NTLM message encryption restricted to VPN management. |
+| FR-07 | Configure Windows Firewall, Defender, account separation, password and audit policies. Restrict encrypted WinRM and interactive OpenSSH with a PowerShell shell to the authorized Host PC over WireGuard. |
 | FR-08 | Collect Linux authentication/firewall logs and Windows Security, System and Defender Operational channels. |
 | FR-09 | Enable FIM on dedicated test directories on both endpoints; validate creation, modification and deletion. |
 | FR-10 | Capture baseline and post-hardening SCA; explain deviations and applicable checks. |
@@ -256,7 +257,7 @@ All criteria start pending. For each, record pass/fail/blocked and evidence path
 | AC-03 | Windows agent enrolled and actual events verified. |
 | AC-04 | WireGuard management works and direct unauthorized management is denied; recovery access remains. |
 | AC-05 | Post-bootstrap configuration reproducible from clean state using Ansible and documented checkpoints. |
-| AC-06 | Effective Linux and Windows hardening verified, including WinRM NTLM message encryption and scoped VPN access; temporary test access removed. |
+| AC-06 | Effective Linux and Windows hardening verified. Confirm WinRM NTLM message encryption and interactive PowerShell over SSH from the Host PC's WireGuard IP. Verify that Windows SSH is denied over Host-only and other unauthorized paths, and remove temporary test access. |
 | AC-07 | Fail2Ban ban, evidence and recovery verified. |
 | AC-08 | IPv4/IPv6 GeoIP allow/deny tests, persistence, VPN exception, logtest and real custom alerts verified. |
 | AC-09 | Actual Linux/Windows authentication events collected and attributable. |

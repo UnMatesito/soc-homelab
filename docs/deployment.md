@@ -75,3 +75,11 @@ Keep the VirtualBox console and existing Host-only SSH session open. Before brin
 Verify a recent handshake, SSH from the Host PC (Linux) to `10.10.10.20`, and continued access through the Host-only bootstrap path. Use `wg show <interface> latest-handshakes` for handshake evidence. Keep approved rollback steps ready to bring down both interfaces and revert any temporary firewall rules. Record actual results before automating the guest configuration. See the [WireGuard quick start](https://www.wireguard.com/quickstart/).
 
 After confirming SSH over WireGuard and checking the Host-only recovery path, set `ansible_host` for `soc-linux` to `10.10.10.20` in the private inventory. Run `make check-linux-endpoint` to verify Ansible access over the tunnel. The owner recorded a successful run with zero changes. See the [WireGuard bootstrap evidence](../evidence/infrastructure/wireguard.md).
+
+## Windows interactive SSH over WireGuard
+
+First bring up the `soc-windows` WireGuard peer at `10.10.10.30` from the VirtualBox console. Verify a handshake and run `make check-windows-endpoint` against the tunnel address using the existing WinRM configuration. Keep the console available for recovery.
+
+After WinRM works over WireGuard, use Windows OpenSSH Server for interactive PowerShell from the Host PC. Before starting the service, scope inbound TCP 22 to source `10.10.10.1` and destination `10.10.10.30` on the Windows WireGuard interface. Check for any broader SSH allow rule introduced during installation. Verify the server host key through the VM console before accepting it on the client.
+
+Verify a PowerShell session over the VPN, confirm TCP 22 is blocked on the Host-only address, and repeat the WinRM check. Keep Ansible on WinRM HTTP with NTLM message encryption. Record those results for FR-07 and AC-06.

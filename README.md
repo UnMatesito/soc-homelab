@@ -28,7 +28,7 @@ flowchart TB
     end
     H -->|"WireGuard · SSH / HTTPS"| S
     H -->|"WireGuard · SSH"| L
-    H -->|"WireGuard · WinRM HTTP + NTLM"| W
+    H -->|"WireGuard · WinRM HTTP + NTLM / interactive SSH"| W
 ```
 
 ## Technology stack
